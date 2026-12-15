@@ -24,17 +24,19 @@ if (!APP_URL || !REALTIME_TOKEN_SECRET) {
     console.error("❌ NEXT_PUBLIC_APP_URL and REALTIME_TOKEN_SECRET must be set (use http://localhost:3000 for local dev).");
     process.exit(1);
 }
+// Browsers send the bare origin, so normalise e.g. a trailing slash; a malformed URL throws here (fail closed).
+const APP_ORIGIN = new URL(APP_URL).origin;
 
 const server = http.createServer();
 const io = new Server(server, {
     path: "/socket.io",
     cors: {
-        origin: APP_URL,
+        origin: APP_ORIGIN,
         methods: ["GET", "POST"],
     },
     // CORS does not apply to WebSocket upgrades, so check the browser Origin here too.
     // The token check below is what actually authenticates the user.
-    allowRequest: (req, callback) => callback(null, req.headers.origin === APP_URL),
+    allowRequest: (req, callback) => callback(null, req.headers.origin === APP_ORIGIN),
 });
 
 const subscribedSymbols = new Set<string>();

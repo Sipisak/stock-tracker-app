@@ -14,7 +14,7 @@ This project started from the **Signalist** stock market app course by [JavaScri
 - **Alert engine** — threshold-crossing and percent-move evaluation with cooldowns, and an atomic database update that prevents the same alert from firing twice (`lib/alerts/`).
 - **Realtime server** (`realtime-server/`) — a separate Node.js service that streams trades from the Finnhub WebSocket API, keeps its symbol subscriptions in sync with the enabled alerts, evaluates alerts on every trade and pushes fired alerts to the user's browser over Socket.IO. Sockets are authenticated with a short-lived token issued by the Next.js app.
 - **Alert notifications** — Inngest workflow that emails the user when an alert fires (with retries), and a weekly cron job that cleans up old alert events. The news summary was changed from daily to weekly.
-- **Microsoft sign-in** (Microsoft 365 / Entra ID via Better Auth) and a forgot-password flow.
+- **Microsoft sign-in** (Microsoft 365 / Entra ID via Better Auth).
 
 ## Tech stack
 
