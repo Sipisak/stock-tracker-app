@@ -2,7 +2,8 @@ import "dotenv/config";
 import http from "node:http";
 import { Server } from "socket.io";
 import WebSocket from "ws";
-import { processTick } from "@/lib/alerts/proccesTick";
+import { processTick } from "@/lib/alerts/processTick";
+import { verifyRealtimeToken } from "@/lib/realtime/token";
 import { connectToDatabase } from "@/database/mongoose";
 import {Alert} from "@/database/models/alert.model";
 import {Inngest} from "inngest";
@@ -11,18 +12,29 @@ const PORT = Number(process.env.PORT || 4001);
 const FINNHUB_API_KEY = process.env.FINNHUB_API_KEY;
 const inngest = new Inngest({ id: "signalist" });
 
+const REALTIME_TOKEN_SECRET = process.env.REALTIME_TOKEN_SECRET ?? "";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL;
+
 if (!FINNHUB_API_KEY) {
     console.error("❌ FINNHUB_API_KEY!");
+}
+
+// Fail closed: without these the server would either accept any origin or be unable to authenticate sockets.
+if (!APP_URL || !REALTIME_TOKEN_SECRET) {
+    console.error("❌ NEXT_PUBLIC_APP_URL and REALTIME_TOKEN_SECRET must be set (use http://localhost:3000 for local dev).");
+    process.exit(1);
 }
 
 const server = http.createServer();
 const io = new Server(server, {
     path: "/socket.io",
     cors: {
-        origin: process.env.NEXT_PUBLIC_APP_URL ? [process.env.NEXT_PUBLIC_APP_URL, "http://localhost:3000"] : "*",
+        origin: APP_URL,
         methods: ["GET", "POST"],
-        credentials: true,
     },
+    // CORS does not apply to WebSocket upgrades, so check the browser Origin here too.
+    // The token check below is what actually authenticates the user.
+    allowRequest: (req, callback) => callback(null, req.headers.origin === APP_URL),
 });
 
 const subscribedSymbols = new Set<string>();
@@ -162,9 +174,10 @@ function connectFinnhub() {
 
 io.use(async (socket, next) => {
     try {
-        const userId = socket.handshake.auth?.userId;
+        // userId comes only from a token signed by the Next.js app (/api/realtime-token), never from the client.
+        const userId = verifyRealtimeToken(socket.handshake.auth?.token, REALTIME_TOKEN_SECRET);
 
-        if (!userId || typeof userId !== "string") {
+        if (!userId) {
             return next(new Error("Unauthorized"));
         }
 
@@ -181,22 +194,6 @@ io.on("connection", (socket) => {
         socket.join(`user:${verifiedUserId}`);
         console.log(`👤 User ${verifiedUserId} connected to his private room`);
     }
-
-    socket.on("identify", () => {
-        const currentUserId = socket.data.userId as string | undefined;
-        if (!currentUserId) return;
-
-        for (const room of socket.rooms) {
-            if (room.startsWith("user:") && room !== `user:${currentUserId}`) {
-                socket.leave(room);
-            }
-        }
-
-        socket.data.userId = currentUserId;
-        socket.join(`user:${currentUserId}`);
-
-        console.log(`👤 User ${currentUserId} identified`);
-    });
 });
 
 

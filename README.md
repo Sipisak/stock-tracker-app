@@ -1,120 +1,77 @@
+# Signalist — stock tracker with realtime price alerts
 
+A stock market app built with Next.js, Better Auth, MongoDB and Inngest: search stocks, keep a watchlist, view company charts, and get notified in realtime (and by email) when a price alert fires.
 
-## 📋 <a name="table">Table of Contents</a>
+## Credits
 
-1. ✨ [Introduction](#introduction)
-2. ⚙️ [Tech Stack](#tech-stack)
-3. 🔋 [Features](#features)
-4. 🤸 [Quick Start](#quick-start)
+This project started from the **Signalist** stock market app course by [JavaScript Mastery](https://www.youtube.com/@javascriptmastery) ([video](https://youtu.be/gu4pafNCXng), [original repository](https://github.com/adrianhajdin/signalist_stock-tracker-app)). The first commit in this repository is the course code.
 
-## <a name="introduction">✨ Introduction</a>
+**From the course:** the Next.js app shell and UI (Shadcn, Tailwind), email/password sign-in with Better Auth, stock search, the watchlist, stock detail pages with TradingView widgets, and the Inngest workflows for the sign-up welcome email and the AI (Gemini) news summary.
 
-AI-powered modern stock market app built with Next.js, Shadcn, Better Auth, and Inngest! Track real-time prices, set personalized alerts, explore company insights, and manage watchlists. The admin dashboard allows managing stocks, publishing news, and monitoring user activity, while event-driven workflows power automated alerts, AI-driven daily digests, earnings notifications, and sentiment analysis—perfect for devs who want a dynamic, real-time financial platform.
+**What I built on top of it:**
 
+- **Price alerts** — create, edit, enable/disable and delete alerts per stock (absolute price or percent move, above/below, with a cooldown), plus an alert history view. MongoDB models for alerts, alert events and notification attempts.
+- **Alert engine** — threshold-crossing and percent-move evaluation with cooldowns, and an atomic database update that prevents the same alert from firing twice (`lib/alerts/`).
+- **Realtime server** (`realtime-server/`) — a separate Node.js service that streams trades from the Finnhub WebSocket API, keeps its symbol subscriptions in sync with the enabled alerts, evaluates alerts on every trade and pushes fired alerts to the user's browser over Socket.IO. Sockets are authenticated with a short-lived token issued by the Next.js app.
+- **Alert notifications** — Inngest workflow that emails the user when an alert fires (with retries), and a weekly cron job that cleans up old alert events. The news summary was changed from daily to weekly.
+- **Microsoft sign-in** (Microsoft 365 / Entra ID via Better Auth) and a forgot-password flow.
 
-## <a name="tech-stack">⚙️ Tech Stack</a>
+## Tech stack
 
-- **[Better Auth](https://www.better-auth.com/)** is a framework-agnostic authentication and authorization library for TypeScript. It provides built-in support for email/password login, social sign-on (Google, GitHub, Apple, and more), and multi-factor authentication, simplifying user authentication and account management.
+[Next.js](https://nextjs.org/), [TypeScript](https://www.typescriptlang.org/), [Better Auth](https://www.better-auth.com/), [MongoDB](https://www.mongodb.com/) with Mongoose, [Inngest](https://www.inngest.com/), [Socket.IO](https://socket.io/), [Finnhub](https://finnhub.io/), [Nodemailer](https://nodemailer.com/), [Gemini](https://ai.google.dev/), [Shadcn](https://ui.shadcn.com/) and [Tailwind CSS](https://tailwindcss.com/).
 
-- **[CodeRabbit](https://jsm.dev/stocks-coderabbit)** is an AI-powered code review assistant that integrates with GitHub. It helps developers catch bugs, enforce best practices, and maintain consistent code quality across pull requests, reducing manual review effort and speeding up the development workflow.
+## Running it locally
 
-
-- **[Finnhub](https://finnhub.io/)** is a real-time financial data API that provides stock, forex, and cryptocurrency market data. It offers developers access to fundamental data, economic indicators, and news, making it useful for building trading apps, dashboards, and financial analysis tools.
-
-- **[Inngest](https://jsm.dev/stocks-inngest)** is a platform for event-driven workflows and background jobs. It allows developers to build reliable, scalable automated processes such as real-time alerts, notifications, and AI-powered workflows.
-
-- **[MongoDB](https://www.mongodb.com/)** is a flexible, high-performance NoSQL database. It stores data in JSON-like documents, supports dynamic schemas, and provides robust features for scalability, replication, and querying.
-
-- **[Nodemailer](https://nodemailer.com/)** is a Node.js library for sending emails easily. It supports various transport methods such as SMTP, OAuth2, and third-party services, making it a reliable tool for handling transactional emails, notifications, and contact forms in applications.
-
-- **[Next.js](https://nextjs.org/docs)** is a powerful React framework for building full-stack web applications. It provides server-side rendering, static site generation, and API routes, allowing developers to create optimized and scalable apps quickly.
-
-- **[Shadcn](https://ui.shadcn.com/docs)** is an open-source library of fully customizable, accessible React components. It helps teams rapidly build consistent, visually appealing UIs while allowing full control over design and layout.
-
-- **[TailwindCSS](https://tailwindcss.com/)** is a utility-first CSS framework that allows developers to build custom, responsive designs quickly without leaving their HTML. It provides pre-defined classes for layout, typography, colors, and more.
-
-- **[TypeScript](https://www.typescriptlang.org/)** is a statically typed superset of JavaScript that improves code quality, tooling, and error detection. It is ideal for building large-scale applications and enhances maintainability.
-
-## <a name="features">🔋 Features</a>
-
-👉 **Stock Dashboard**: Track real-time stock prices with interactive line and candlestick charts, including historical data, and filter stocks by industry, performance, or market cap.
-
-👉 **Powerful Search**: Quickly find the best stocks with an intelligent search system that helps you navigate through Signalist.
-
-👉 **Watchlist & Alerts**: Create a personalized watchlist, set alert thresholds for price changes or volume spikes, and receive instant email notifications to stay on top of the market.
-
-👉 **Company Insights**: Explore detailed financial data such as PE ratio, EPS, revenue, recent news, filings, analyst ratings, and sentiment scores for informed decision-making.
-
-👉 **Real-Time Workflows**: Powered by **Inngest**, automate event-driven processes like price updates, alert scheduling, automated reporting, and AI-driven insights.
-
-  👉 **AI-Powered Alerts & Summaries**: Generate personalized market summaries, weekly digests, and earnings report notifications, helping users track performance and make data-driven decisions.
-
-👉 **Customizable Notifications**: Fine-tune alerts and notifications based on user watchlists and preferences for a highly personalized experience.
-
-👉 **Analytics & Insights**: Gain insights into user behavior, stock trends, and engagement metrics, enabling smarter business and trading decisions.
-
-
-## <a name="quick-start">🤸 Quick Start</a>
-
-Follow these steps to set up the project locally on your machine.
-
-**Prerequisites**
-
-Make sure you have the following installed on your machine:
-
-- [Git](https://git-scm.com/)
-- [Node.js](https://nodejs.org/en)
-- [npm](https://www.npmjs.com/) (Node Package Manager)
-
-**Cloning the Repository**
+Prerequisites: Node.js, npm and a MongoDB database. You need API keys for Finnhub and Gemini, and an Azure app registration if you want Microsoft sign-in.
 
 ```bash
 git clone https://github.com/Sipisak/stock-tracker-app.git
 cd stock-tracker-app
-```
-
-**Installation**
-
-Install the project dependencies using npm:
-
-```bash
 npm install
 ```
 
-**Set Up Environment Variables**
-
-Create a new file named `.env` in the root of your project and add the following content:
+Create `.env` in the project root:
 
 ```env
-NODE_ENV='development'
-NEXT_PUBLIC_BASE_URL=http://localhost:3000
+NODE_ENV=development
 
-# FINNHUB
-NEXT_PUBLIC_NEXT_PUBLIC_FINNHUB_API_KEY=
-FINNHUB_BASE_URL=https://finnhub.io/api/v1
-
-# MONGODB
 MONGODB_URI=
-
-# BETTER AUTH
 BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=http://localhost:3000
+MICROSOFT_CLIENT_ID=
+MICROSOFT_CLIENT_SECRET=
 
-# GEMINI
+NEXT_PUBLIC_FINNHUB_API_KEY=
 GEMINI_API_KEY=
-
-#NODEMAILER
 NODEMAILER_EMAIL=
 NODEMAILER_PASSWORD=
+
+# Realtime server
+NEXT_PUBLIC_WS_URL=http://localhost:4001
+# Shared with realtime-server/.env; generate with: openssl rand -base64 32
+REALTIME_TOKEN_SECRET=
 ```
 
-Replace the placeholder values with your real credentials. You can get these by signing up at: [**MongoDB**](https://www.mongodb.com/products/platform/atlas-database), [**Gemini**](https://aistudio.google.com/prompts/new_chat?utm_source=chatgpt.com), [**Inngest**](https://www.inngest.com/), [**Finnhub**](https://finnhub.io).
+Create `realtime-server/.env`:
 
-**Running the Project**
+```env
+PORT=4001
+MONGODB_URI=
+FINNHUB_API_KEY=
+# The only browser origin allowed to connect; the server refuses to start without it
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+# Same value as in the root .env
+REALTIME_TOKEN_SECRET=
+```
+
+Run the app, Inngest and the realtime server (each in its own terminal):
 
 ```bash
 npm run dev
 npx inngest-cli@latest dev
+cd realtime-server && npm install && npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser to view the project.
+Open [http://localhost:3000](http://localhost:3000).
+
+The realtime server's token check has a small self-test: `cd realtime-server && npm test`.

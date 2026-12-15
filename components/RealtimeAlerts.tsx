@@ -21,13 +21,17 @@ export default function RealtimeAlerts({ userId }: { userId: string }) {
     useEffect(() => {
         if (!userId) return;
 
-       socket.auth = { userId };
+        // Called on every (re)connect, so each handshake gets a fresh short-lived token.
+        socket.auth = (cb) => {
+            fetch("/api/realtime-token", { cache: "no-store" })
+                .then((res) => (res.ok ? res.json() : {}))
+                .then((data: { token?: string }) => cb({ token: data.token }))
+                .catch(() => cb({}));
+        };
         socket.connect();
-        
+
         function onConnect() {
             console.log("Připojeno k realtime serveru");
-
-            socket.emit("identify", userId);
         }
 
         function onConnectError(err: Error) {
